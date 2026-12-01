@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1초지연알림 | 대중교통 지연 원인 & 행동 판단 보드</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --red-bg: #fef2f2;
+      --red-text: #dc2626;
+      --red-border: #fecaca;
+      --yellow-bg: #fffbeb;
+      --yellow-text: #d97706;
+      --yellow-border: #fde68a;
+      --green-bg: #f0fdf4;
+      --green-text: #16a34a;
+      --green-border: #bbf7d0;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      border: none;
+      background: none;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* [화면 0] 상단 고정 GNB */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .logo {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .nav-links a:hover {
+      color: var(--primary);
+    }
+
+    .btn-shortcut {
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .btn-shortcut:hover {
+      background: var(--primary-hover);
+    }
+
+    /* 공통 섹션 스타일 */
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header {
+      margin-bottom: 28px;
+    }
+
+    .section-badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .section-desc {
+      color: var(--text-sub);
+      font-size: 1rem;
+    }
+
+    /* 플레이스홀더 강조 배지 (개발/기획 확인용) */
+    .placeholder-tag {
+      display: inline-block;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px dashed #94a3b8;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.85em;
+    }
+
+    /* [화면 1] 히어로 & 실시간 지연 조회 보드 */
+    .hero-section {
+      padding-top: 48px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+
+    .hero-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+
+    .hero-sub {
+      color: var(--text-sub);
+      font-size: 1.05rem;
+      margin-bottom: 24px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 28px;
+      background: var(--bg-card);
+      padding: 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      min-width: 72px;
+    }
+
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      transition: all 0.15s;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-btn.active {
+      background: var(--text-main);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    .delay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .delay-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .line-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .line-badge {
+      background: var(--text-main);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .line-section {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .status-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-red {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid var(--red-border);
+    }
+
+    .status-yellow {
+      background: var(--yellow-bg);
+      color: var(--yellow-text);
+      border: 1px solid var(--yellow-border);
+    }
+
+    .status-green {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
+    }
+
+    .delay-time {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--red-text);
+    }
+
+    .delay-time.yellow { color: var(--yellow-text); }
+    .delay-time.green { color: var(--green-text); }
+
+    .card-body {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      font-size: 0.94rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-body p strong {
+      color: var(--text-main);
+    }
+
+    .card-action-btn {
+      align-self: flex-end;
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 9px 14px;
+      border-radius: 8px;
+      transition: background 0.15s;
+    }
+
+    .card-action-btn:hover {
+      background: #dbeafe;
+    }
+
+    /* [화면 2] 지각 사유 1초 복사기 */
+    .excuse-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .control-group label.group-title {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .radio-chip {
+      flex: 1;
+      min-width: 110px;
+      text-align: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .radio-chip.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    select, input[type="time"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    .message-preview {
+      width: 100%;
+      flex: 1;
+      min-height: 150px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #fde047;
+      background: #fef9c3;
+      font-size: 0.98rem;
+      line-height: 1.6;
+      font-family: inherit;
+      resize: vertical;
+      color: #1e293b;
+    }
+
+    .btn-copy {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 14px;
+      border-radius: 10px;
+      transition: background 0.2s;
+    }
+
+    .btn-copy:hover {
+      background: var(--primary-hover);
+    }
+
+    /* [화면 3] 환승·대기 행동 판단 가이드 */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .guide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .guide-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .guide-badge {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+
+    .guide-card ul {
+      padding-left: 18px;
+      color: var(--text-sub);
+      font-size: 0.93rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tip-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.95rem;
+    }
+
+    /* [화면 4] 공식 지연증명서 발급처 모음 */
+    .docs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .doc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .doc-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+
+    .doc-target {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .doc-link-btn {
+      display: block;
+      text-align: center;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: all 0.15s;
+    }
+
+    .doc-link-btn:hover {
+      background: var(--text-main);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    /* [화면 5] 이용 안내 & FAQ */
+    .faq-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 24px;
+    }
+
+    .os-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .os-tab {
+      flex: 1;
+      padding: 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+
+    .os-tab.active {
+      background: var(--text-main);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: var(--text-sub);
+    }
+
+    .accordion-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      width: 100%;
+      text-align: left;
+      padding: 15px 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      background: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .accordion-body {
+      display: none;
+      padding: 0 18px 16px;
+      font-size: 0.92rem;
+      color: var(--text-sub);
+      border-top: 1px solid #f1f5f9;
+      padding-top: 12px;
+    }
+
+    .accordion-item.open .accordion-body {
+      display: block;
+    }
+
+    /* 푸터 */
+    footer {
+      padding: 36px 0;
+      background: #f1f5f9;
+      color: var(--text-sub);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 토스트 알림 */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 반응형 브레이크포인트 (태블릿 & 모바일) */
+    @media (max-width: 900px) {
+      .nav-links {
+        display: none;
+      }
+      .delay-grid,
+      .excuse-layout,
+      .guide-grid,
+      .docs-grid,
+      .faq-layout {
+        grid-template-columns: 1fr;
+      }
+      .hero-title {
+        font-size: 1.65rem;
+      }
+      .section-title {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+
+  <!-- [화면 0] 공통 상단 GNB -->
+  <header>
+    <div class="container nav-inner">
+      <a href="#top" class="logo">⚡ {{A:서비스명}}</a>
+      <nav class="nav-links">
+        <a href="#live-status">실시간 지연 조회</a>
+        <a href="#excuse-maker">지각 문구 복사</a>
+        <a href="#action-guide">환승·대기 기준</a>
+        <a href="#official-docs">공식 증명서</a>
+        <a href="#about-faq">FAQ</a>
+      </nav>
+      <a href="#about-faq" class="btn-shortcut">+ 홈 화면 추가</a>
+    </div>
+  </header>
+
+  <!-- [화면 1] 히어로 & 실시간 지연 조회 보드 -->
+  <section id="live-status" class="hero-section">
+    <div class="container">
+      <h1 class="hero-title">왜 안 오지? 공지사항 뒤지지 말고 1초 만에 확인하세요.</h1>
+      <p class="hero-sub">
+        장거리 통학·통근러를 위한 무설치 대중교통 지연 원인 & 행동 판단 보드
+        (기준 시각: <span class="placeholder-tag">{{B:업데이트 기준 시각}}</span>)
+      </p>
+
+      <!-- 필터 컨트롤 -->
+      <div class="filter-group">
+        <div class="filter-row" id="category-filters">
+          <span class="filter-label">노선 유형</span>
+          <button class="filter-btn active" data-category="all">전체 노선</button>
+          <button class="filter-btn" data-category="metro">수도권 전철 (1~9호선)</button>
+          <button class="filter-btn" data-category="regional">광역·경의중앙·수인분당</button>
+          <button class="filter-btn" data-category="train">KTX·ITX</button>
+        </div>
+        <div class="filter-row" id="status-filters">
+          <span class="filter-label">행동 신호</span>
+          <button class="filter-btn active" data-status="all">전체</button>
+          <button class="filter-btn" data-status="red">🔴 즉시 환승 권장</button>
+          <button class="filter-btn" data-status="yellow">🟡 우회 검토</button>
+          <button class="filter-btn" data-status="green">🟢 대기 권장</button>
+        </div>
+      </div>
+
+      <!-- 지연 카드 그리드 (JS 동적 렌더링) -->
+      <div class="delay-grid" id="delay-card-grid"></div>
+    </div>
+  </section>
+
+  <!-- [화면 2] 지각 사유 1초 복사기 -->
+  <section id="excuse-maker">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">원클릭 보고 문구 생성</span>
+        <h2 class="section-title">발 묶인 그 순간, 상사·교수님 보고 문구 1초 완성</h2>
+        <p class="section-desc">위 지연 카드를 선택하거나 아래 옵션을 고르면 상황에 맞는 정중한 문구가 자동 작성됩니다.</p>
+      </div>
+
+      <div class="excuse-layout">
+        <!-- 좌측 컨트롤 패널 -->
+        <div class="panel-box">
+          <div class="control-group">
+            <label class="group-title">1. 누구에게 보내시나요?</label>
+            <div class="radio-group" id="target-group">
+              <button type="button" class="radio-chip active" data-target="boss">직장 상사·팀장님</button>
+              <button type="button" class="radio-chip" data-target="prof">교수님·조교님</button>
+              <button type="button" class="radio-chip" data-target="friend">모임·지인 약속</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-title" for="line-select">2. 지연 노선 선택</label>
+            <select id="line-select"></select>
+          </div>
+
+          <div class="control-group">
+            <label class="group-title" for="arrival-time">3. 예상 도착 시각</label>
+            <input type="time" id="arrival-time" value="09:15" />
+          </div>
+        </div>
+
+        <!-- 우측 미리보기 패널 -->
+        <div class="panel-box">
+          <label class="group-title" for="excuse-output">실시간 메시지 미리보기 (직접 수정 가능)</label>
+          <textarea id="excuse-output" class="message-preview"></textarea>
+          <button type="button" class="btn-copy" id="copy-excuse-btn">📋 카톡·문자용 문구 복사하기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [화면 3] 갈아탈까? 기다릴까? 행동 판단 가이드 -->
+  <section id="action-guide">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">의사결정 가이드</span>
+        <h2 class="section-title">갈아탈까, 기다릴까? 망설임 끝내는 3단계 기준</h2>
+        <p class="section-desc">플랫폼에서 발 동동 구르며 시간 버리지 않도록 지연 시간대별 최적 행동을 안내합니다.</p>
+      </div>
+
+      <div class="guide-grid">
+        <div class="guide-card">
+          <span class="guide-badge status-green">🟢 10분 이내 지연</span>
+          <h3>행동: 승강장 대기 권장</h3>
+          <ul>
+            <li>일시적 승하차 지연 및 열차 간격 조정 단계</li>
+            <li>역사 밖 이동 및 버스 대기 시 오히려 시간 손해</li>
+            <li>현재 승강장에서 다음 열차 탑승이 가장 빠름</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <span class="guide-badge status-yellow">🟡 15 ~ 20분 지연</span>
+          <h3>행동: 대체 경로 검토</h3>
+          <ul>
+            <li>선행 열차 점검 또는 신호 대기로 정체 시작</li>
+            <li>환승역 기준 우회 지하철 노선 소요 시간 비교</li>
+            <li>도보 5분 내 광역·간선버스 도착 정보 동시 확인</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <span class="guide-badge status-red">🔴 20분 이상 지연</span>
+          <h3>행동: 즉시 버스·택시 전환</h3>
+          <ul>
+            <li>차량 고장·선로 장애 등으로 본선 운행 정체</li>
+            <li>후속 열차 연쇄 지연이 확정되는 구간</li>
+            <li>지각 보고 문구 발송 후 즉시 대체 교통수단 이동</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tip-banner">
+        <span>💡 <strong>장거리 통학·통근 팁:</strong> {{C:장거리 환승 병목 구간 및 배차 간격 대처 팁 문구}}</span>
+        <a href="#live-status" class="card-action-btn">내 노선 상태 다시 보기 ↑</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- [화면 4] 공식 지연증명서 발급처 모음 -->
+  <section id="official-docs">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">사후 증빙 서류</span>
+        <h2 class="section-title">학교·회사 제출용 공식 지연증명서 바로가기</h2>
+        <p class="section-desc">지각 사유 소명을 위한 공식 서류가 필요하다면 운영 기관 페이지로 바로 이동하세요.</p>
+      </div>
+
+      <div class="docs-grid">
+        <div class="doc-card">
+          <div>
+            <h3>서울교통공사</h3>
+            <p class="doc-target">대상: 지하철 1 ~ 8호선</p>
+            <p class="section-desc">별도 로그인 없이 시간대별 5분 이상 지연 내역을 즉시 조회하고 출력할 수 있습니다.</p>
+          </div>
+          <a href="https://www.seoulmetro.co.kr" target="_blank" rel="noopener noreferrer" class="doc-link-btn">공식 증명서 페이지 열기 ↗</a>
+        </div>
+
+        <div class="doc-card">
+          <div>
+            <h3>한국철도공사 (코레일)</h3>
+            <p class="doc-target">대상: 경의중앙·수인분당·광역전철·KTX</p>
+            <p class="section-desc">코레일 관할 광역전철 및 일반열차의 지연 시간을 조회하고 간편지연증명서를 발급합니다.</p>
+          </div>
+          <a href="https://info.korail.com/mbs/www/delay/delaylist.jsp" target="_blank" rel="noopener noreferrer" class="doc-link-btn">코레일 증명서 페이지 열기 ↗</a>
+        </div>
+
+        <div class="doc-card">
+          <div>
+            <h3>민자·수도권 기타 노선</h3>
+            <p class="doc-target">대상: 9호선·신분당선·공항철도 등</p>
+            <p class="section-desc">각 민자 운영사 공식 홈페이지 및 고객센터를 통해 온라인 지연 증명서를 발급합니다.</p>
+          </div>
+          <a href="{{D:민자노선 통합 안내 또는 고객센터 URL}}" target="_blank" rel="noopener noreferrer" class="doc-link-btn">노선별 발급 안내 보기 ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [화면 5] 이용 안내 & 자주 묻는 질문 -->
+  <section id="about-faq">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-badge">이용 안내</span>
+        <h2 class="section-title">앱 설치 없이 1초 만에 쓰는 법 & FAQ</h2>
+      </div>
+
+      <div class="faq-layout">
+        <!-- 좌측: 홈 화면 바로가기 추가 가이드 -->
+        <div class="panel-box">
+          <h3>📱 스마트폰 바탕화면에 1초 아이콘 추가</h3>
+          <div class="os-tabs" id="os-tabs">
+            <button type="button" class="os-tab active" data-os="ios">iPhone (Safari)</button>
+            <button type="button" class="os-tab" data-os="android">Android (Chrome)</button>
+          </div>
+          <ul class="step-list" id="os-steps">
+            <li><strong>1단계:</strong> 브라우저 하단의 <strong>[공유 버튼 (□↑)]</strong>을 누릅니다.</li>
+            <li><strong>2단계:</strong> 메뉴를 아래로 내려 <strong>[홈 화면에 추가]</strong>를 선택합니다.</li>
+            <li><strong>3단계:</strong> 바탕화면에 생성된 아이콘으로 앱 설치 없이 0.5초 만에 접속합니다.</li>
+          </ul>
+        </div>
+
+        <!-- 우측: FAQ 아코디언 -->
+        <div class="panel-box">
+          <h3>❓ 자주 묻는 질문 (FAQ)</h3>
+          <div class="accordion-item open">
+            <button type="button" class="accordion-header">Q1. 기존 지도 앱과 무엇이 다른가요? <span>▼</span></button>
+            <div class="accordion-body">기존 지도 앱은 '지연됨' 여부만 단순 표기하지만, 본 서비스는 핵심 지연 원인과 환승·대기 행동 가이드, 상사·교수님 보고 문구 원클릭 복사까지 한 화면에서 지원합니다.</div>
+          </div>
+          <div class="accordion-item">
+            <button type="button" class="accordion-header">Q2. 왜 로그인과 앱 설치가 없나요? <span>▶</span></button>
+            <div class="accordion-body">출근길과 등굣길 플랫폼에서 발이 묶인 급박한 순간에는 앱을 설치하거나 로그인할 여유조차 없기 때문에, 링크 클릭 즉시 열리는 웹 유틸리티로 설계했습니다.</div>
+          </div>
+          <div class="accordion-item">
+            <button type="button" class="accordion-header">Q3. {{E:추가 FAQ 질문 항목}} <span>▶</span></button>
+            <div class="accordion-body">{{F:추가 FAQ 답변 내용}}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 푸터 -->
+  <footer>
+    <div class="container footer-inner">
+      <strong>{{A:서비스명}} — 무설치·무로그인 대중교통 지연 판단 유틸리티</strong>
+      <p>{{G:운영자/팀명 및 데이터 출처 고지 문구}}</p>
+    </div>
+  </footer>
+
+  <!-- 토스트 알림 -->
+  <div class="toast" id="toast">복사되었습니다! 카카오톡이나 문자에 바로 붙여넣기 하세요.</div>
+
+  <script>
+    /**
+     * [데이터 영역]
+     * 추후 실제 운영/시연 데이터를 채워 넣을 수 있도록 구조를 분리했습니다.
+     * 추가 제공이 필요한 값은 null 및 {{플레이스홀더}}로 표시되어 있습니다.
+     */
+    const delayData = [
+      {
+        id: "line-2",
+        category: "metro",
+        status: "red",
+        statusLabel: "🔴 즉시 환승 권장",
+        lineName: "2호선 내선순환",
+        section: "성수~건대입구 구간",
+        delayMinutes: 18,
+        reason: "성수역 선행 열차 출입문 고장 조치로 인한 순차 지연",
+        guide: "20분 이상 정체 예상, 버스 전환 권장"
+      },
+      {
+        id: "line-gyeongui",
+        category: "regional",
+        status: "red",
+        statusLabel: "🔴 즉시 환승 권장",
+        lineName: "경의중앙선 문산행",
+        section: "회기~왕십리 구간",
+        delayMinutes: 25,
+        reason: "화물열차 선로 진입 대기로 인한 연쇄 지연",
+        guide: "배차 간격 불규칙, 타 노선 우회 권장"
+      },
+      {
+        id: "line-1",
+        category: "metro",
+        status: "yellow",
+        statusLabel: "🟡 우회 검토",
+        lineName: "1호선 인천행",
+        section: "구로~부천 구간",
+        delayMinutes: 12,
+        reason: "출근 시간대 혼잡으로 인한 승하차 지연 누적",
+        guide: "급행 대신 완행 이용 또는 10분 대기"
+      },
+      {
+        id: "line-ktx",
+        category: "train",
+        status: "green",
+        statusLabel: "🟢 대기 권장",
+        lineName: "KTX 부산행",
+        section: "서울역 출발 열차",
+        delayMinutes: 7,
+        reason: "선행 열차 서행 운행에 따른 간격 조정",
+        guide: "추가 지연 없음, 승강장 대기 권장"
+      },
+      {
+        id: "custom-slot-1",
+        category: "metro",
+        status: "yellow",
+        statusLabel: "🟡 우회 검토",
+        lineName: "{{H:추가 노선명 1}}",
+        section: "{{I:추가 지연 구간 1}}",
+        delayMinutes: null, // 추후 숫자(분) 입력
+        reason: "{{J:추가 지연 원인 1}}",
+        guide: "{{K:추가 행동 가이드 1}}"
+      },
+      {
+        id: "custom-slot-2",
+        category: "regional",
+        status: "green",
+        statusLabel: "🟢 대기 권장",
+        lineName: "{{L:추가 노선명 2}}",
+        section: "{{M:추가 지연 구간 2}}",
+        delayMinutes: null, // 추후 숫자(분) 입력
+        reason: "{{N:추가 지연 원인 2}}",
+        guide: "{{O:추가 행동 가이드 2}}"
+      }
+    ];
+
+    // 상태 관리
+    let currentCategory = "all";
+    let currentStatus = "all";
+    let currentTarget = "boss";
+    let selectedLineId = delayData[0].id;
+
+    // DOM 요소
+    const gridEl = document.getElementById("delay-card-grid");
+    const lineSelectEl = document.getElementById("line-select");
+    const arrivalTimeEl = document.getElementById("arrival-time");
+    const excuseOutputEl = document.getElementById("excuse-output");
+    const toastEl = document.getElementById("toast");
+
+    // 1. 지연 카드 렌더링
+    function renderDelayCards() {
+      const filtered = delayData.filter(item => {
+        const matchCat = currentCategory === "all" || item.category === currentCategory;
+        const matchStat = currentStatus === "all" || item.status === currentStatus;
+        return matchCat && matchStat;
+      });
+
+      gridEl.innerHTML = filtered.map(item => {
+        const delayDisplay = item.delayMinutes !== null
+          ? `+${item.delayMinutes}분 지연`
+          : `<span class="placeholder-tag">{{지연시간(분): null}}</span>`;
+
+        return `
+          <article class="delay-card">
+            <div>
+              <div class="card-top">
+                <div class="line-info">
+                  <span class="line-badge">${item.lineName}</span>
+                  <span class="line-section">${item.section}</span>
+                </div>
+                <span class="status-pill status-${item.status}">${item.statusLabel}</span>
+              </div>
+              <div style="margin-top: 10px;">
+                <span class="delay-time ${item.status}">${delayDisplay}</span>
+              </div>
+              <div class="card-body" style="margin-top: 12px;">
+                <p><strong>핵심 원인:</strong> ${item.reason}</p>
+                <p><strong>행동 가이드:</strong> ${item.guide}</p>
+              </div>
+            </div>
+            <button type="button" class="card-action-btn" onclick="selectLineForExcuse('${item.id}')">
+              이 노선으로 지각 문구 만들기 →
+            </button>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // 2. 드롭다운 옵션 초기화
+    function initLineSelect() {
+      lineSelectEl.innerHTML = delayData.map(item => {
+        const minText = item.delayMinutes !== null ? `+${item.delayMinutes}분 지연` : "지연시간 미정(null)";
+        return `<option value="${item.id}">${item.lineName} (${item.section} / ${minText})</option>`;
+      }).join("");
+    }
+
+    // 3. 지각 사유 문구 자동 생성
+    function updateExcuseMessage() {
+      const item = delayData.find(d => d.id === selectedLineId) || delayData[0];
+      const timeVal = arrivalTimeEl.value || "09:00";
+      const minText = item.delayMinutes !== null ? `약 ${item.delayMinutes}분` : "{{지연시간}}분";
+
+      const templates = {
+        boss: `팀장님, 현재 [${item.lineName} ${item.section}]에서 [${item.reason}]으로 열차가 ${minText} 지연 운행 중입니다.\n최대한 서둘러 ${timeVal}경 도착 예정입니다. 업무 시작에 차질을 드려 죄송합니다.`,
+        prof: `교수님, 안녕하십니까. [${item.lineName} ${item.section}] 구간에서 [${item.reason}]으로 열차가 ${minText} 지연되어 부득이하게 수업에 늦을 것 같습니다.\n최대한 빠르게 이동하여 ${timeVal}경 강의실에 도착하겠습니다. 죄송합니다.`,
+        friend: `미안해! 지금 타고 있는 [${item.lineName} ${item.section}] 열차가 [${item.reason}] 때문에 ${minText} 정도 지연되고 있어.\n서둘러서 ${timeVal}쯤 도착할 것 같아. 조금만 기다려줘!`
+      };
+
+      excuseOutputEl.value = templates[currentTarget];
+    }
+
+    // 4. 카드 클릭 시 지각 문구 섹션으로 연동 및 스크롤 이동
+    window.selectLineForExcuse = function(id) {
+      selectedLineId = id;
+      lineSelectEl.value = id;
+      updateExcuseMessage();
+      document.getElementById("excuse-maker").scrollIntoView({ behavior: "smooth" });
+    };
+
+    // 필터 이벤트 바인딩
+    document.querySelectorAll("#category-filters .filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#category-filters .filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.dataset.category;
+        renderDelayCards();
+      });
+    });
+
+    document.querySelectorAll("#status-filters .filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#status-filters .filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentStatus = btn.dataset.status;
+        renderDelayCards();
+      });
+    });
+
+    // 대상 선택 라디오 칩
+    document.querySelectorAll("#target-group .radio-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#target-group .radio-chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentTarget = chip.dataset.target;
+        updateExcuseMessage();
+      });
+    });
+
+    lineSelectEl.addEventListener("change", (e) => {
+      selectedLineId = e.target.value;
+      updateExcuseMessage();
+    });
+
+    arrivalTimeEl.addEventListener("change", updateExcuseMessage);
+
+    // 클립보드 복사 기능
+    document.getElementById("copy-excuse-btn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(excuseOutputEl.value);
+      } catch (err) {
+        excuseOutputEl.select();
+        document.execCommand("copy");
+      }
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2500);
+    });
+
+    // OS별 홈 화면 추가 가이드 탭
+    const osGuides = {
+      ios: `
+        <li><strong>1단계:</strong> Safari 브라우저 하단의 <strong>[공유 버튼 (□↑)]</strong>을 누릅니다.</li>
+        <li><strong>2단계:</strong> 메뉴를 아래로 내려 <strong>[홈 화면에 추가]</strong>를 선택합니다.</li>
+        <li><strong>3단계:</strong> 바탕화면에 생성된 아이콘으로 앱 설치 없이 0.5초 만에 접속합니다.</li>
+      `,
+      android: `
+        <li><strong>1단계:</strong> Chrome 브라우저 우측 상단의 <strong>[더보기 (⋮)]</strong> 버튼을 누릅니다.</li>
+        <li><strong>2단계:</strong> 메뉴에서 <strong>[홈 화면에 추가]</strong> 또는 <strong>[앱 설치]</strong>를 선택합니다.</li>
+        <li><strong>3단계:</strong> 바탕화면에 생성된 아이콘으로 출근길에 즉시 실행합니다.</li>
+      `
+    };
+
+    document.querySelectorAll("#os-tabs .os-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll("#os-tabs .os-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("os-steps").innerHTML = osGuides[tab.dataset.os];
+      });
+    });
+
+    // FAQ 아코디언 토글
+    document.querySelectorAll(".accordion-header").forEach(header => {
+      header.addEventListener("click", () => {
+        const item = header.parentElement;
+        const isOpen = item.classList.contains("open");
+        item.classList.toggle("open");
+        header.querySelector("span").textContent = isOpen ? "▶" : "▼";
+      });
+    });
+
+    // 초기 실행
+    renderDelayCards();
+    initLineSelect();
+    updateExcuseMessage();
+  </script>
+</body>
+</html>
